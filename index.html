@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>FLOA BANK – Przelew</title>
+<style>
+* { box-sizing:border-box; font-family:system-ui, Arial, sans-serif; margin:0; padding:0; }
+body { background:#f4f4f4; display:flex; justify-content:center; }
+.app { width:390px; min-height:100vh; background:#fff; padding-bottom:70px; }
+
+/* HEADER */
+.header { height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 14px; border-bottom:1px solid #ddd; }
+.logo { display:flex; align-items:center; gap:8px; font-weight:900; font-size:26px; color:#f5b400; }
+.logo svg { width:28px; height:28px; fill:#f5b400; }
+.profile { font-size:20px; }
+
+/* CONTENT */
+.page { padding:16px; }
+.balance-info { font-size:16px; font-weight:700; margin-bottom:10px; color:#222; }
+.balance-info span { display:inline-block; min-width:50px; outline:none; }
+.quick-transfer { font-size:14px; font-weight:500; margin-bottom:16px; color:#444; }
+label { font-size:14px; font-weight:700; margin-bottom:6px; display:block; }
+input { width:100%; padding:14px; border-radius:10px; border:1px solid #ccc; margin-bottom:16px; font-size:16px; }
+button { width:100%; padding:16px; border:none; border-radius:12px; font-size:16px; font-weight:700; cursor:pointer; background:#1a73e8; color:#fff; }
+
+/* CONFIRMATION CARD */
+.card { background:#e5e5e5; border-radius:14px; padding:18px; font-size:16px; line-height:1.7; margin-bottom:20px; }
+
+/* PROGRESS BAR */
+.progress-container { background:#ddd; border-radius:10px; overflow:hidden; margin:16px 0; }
+.progress-bar { width:0%; height:20px; background:#1a73e8; text-align:center; color:#fff; font-weight:700; line-height:20px; }
+
+/* NAV BAR */
+.nav { position:fixed; bottom:0; width:390px; height:56px; background:#f5b400; display:flex; justify-content:space-around; align-items:center; }
+.nav-item { color:#fff; font-size:12px; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
+.nav-item svg { width:32px; height:32px; fill:white; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+    <!-- NAGŁÓWEK -->
+    <div class="header">
+        <div>☰</div>
+        <div class="logo">
+            <!-- Ikona banku realistyczna -->
+            <svg viewBox="0 0 24 24">
+                <path d="M12 2C8.13 2 5 5.13 5 9v2H3v11h18V11h-2V9c0-3.87-3.13-7-7-7zm5 18H7V11h10v9zm-5-7c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2h2c0-2.21-1.79-4-4-4z"/>
+            </svg>
+            FLOA BANK
+        </div>
+        <div class="profile">👤</div>
+    </div>
+
+    <!-- STRONA 1 — FORMULARZ -->
+    <div id="page1" class="page">
+
+        <div class="balance-info">
+            Saldo konta: <span id="balance" contenteditable="true"></span>
+        </div>
+
+        <div class="quick-transfer">Wykonaj przelew błyskawiczny</div>
+
+        <label>Kwota</label>
+        <input id="amount" placeholder="0,00 zł">
+        <label>Beneficjent</label>
+        <input id="beneficiary" placeholder="Imię i nazwisko beneficjenta">
+        <label>IBAN</label>
+        <input id="iban" placeholder="PL76 ...">
+        <label>BIC</label>
+        <input id="bic" placeholder="Kod BIC/SWIFT">
+        <label>Bank</label>
+        <input id="bank" placeholder="Nazwa banku">
+        <label>Tytuł przelewu</label>
+        <input id="reason" placeholder="Np. Opłata za fakturę">
+        <button id="continueBtn">Kontynuuj →</button>
+
+    </div>
+
+    <!-- STRONA 2 — KOD BEZPIECZEŃSTWA -->
+    <div id="page2" class="page" style="display:none">
+
+        <div class="card">
+            <strong>Podsumowanie przelewu</strong><br><br>
+            Kwota: <strong id="c-amount"></strong><br>
+            Beneficjent: <strong id="c-beneficiary"></strong><br>
+            Numer konta (IBAN): <strong id="c-iban"></strong><br>
+            Kod SWIFT/BIC: <strong id="c-bic"></strong><br>
+            Bank: <strong id="c-bank"></strong><br>
+            Tytuł przelewu: <strong id="c-reason"></strong><br><br>
+            Saldo konta: <strong id="c-balance"></strong>
+        </div>
+
+        <label>Wprowadź kod bezpieczeństwa</label>
+        <input type="text" id="securityCode" placeholder="Kod bezpieczeństwa">
+        <button id="submitCode">Zatwierdź przelew</button>
+
+    </div>
+
+    <!-- STRONA 3 — PRZELEW W TOKU -->
+    <div id="page3" class="page" style="display:none">
+
+        <div class="card">
+            <strong>Przelew w toku...</strong><br><br>
+            Kwota: <span id="v-amount"></span><br>
+            Beneficjent: <span id="v-beneficiary"></span><br>
+            IBAN: <span id="v-iban"></span><br>
+            Kod BIC: <span id="v-bic"></span><br>
+            Bank: <span id="v-bank"></span><br>
+            Tytuł: <span id="v-reason"></span>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar">0%</div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- NAWIGACJA DOLNA -->
+<div class="nav">
+    <div class="nav-item" id="homeBtn">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+        Strona główna
+    </div>
+    <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm-1 14H5c-.55 0-1-.45-1-1V8h16v9c0 .55-.45 1-1 1z"/><circle cx="12" cy="12.5" r="2.5"/></svg>
+        Przelew
+    </div>
+    <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        Moja karta
+    </div>
+    <div class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        Moje konto
+    </div>
+</div>
+
+<script>
+document.getElementById("continueBtn").addEventListener("click", function() {
+    const balance = document.getElementById("balance").textContent || "0 zł";
+    const amount = document.getElementById("amount").value;
+    const beneficiary = document.getElementById("beneficiary").value;
+    const iban = document.getElementById("iban").value;
+    const bic = document.getElementById("bic").value;
+    const bank = document.getElementById("bank").value;
+    const reason = document.getElementById("reason").value;
+
+    let formattedAmount = amount;
+    if (amount && !amount.includes("zł")) {
+        formattedAmount = amount + " zł";
+    }
+
+    document.getElementById("c-balance").textContent = balance;
+    document.getElementById("c-amount").textContent = formattedAmount;
+    document.getElementById("c-beneficiary").textContent = beneficiary;
+    document.getElementById("c-iban").textContent = iban;
+    document.getElementById("c-bic").textContent = bic;
+    document.getElementById("c-bank").textContent = bank;
+    document.getElementById("c-reason").textContent = reason;
+
+    document.getElementById("page1").style.display = "none";
+    document.getElementById("page2").style.display = "block";
+});
+
+// Kod bezpieczeństwa i progres
+document.getElementById("submitCode").addEventListener("click", function() {
+    const enteredCode = document.getElementById("securityCode").value;
+    if (enteredCode !== "60749739") {
+        alert("Nieprawidłowy kod bezpieczeństwa!");
+        return;
+    }
+
+    ["amount","beneficiary","iban","bic","bank","reason"].forEach(id => {
+        document.getElementById("v-"+id).textContent = document.getElementById("c-"+id).textContent;
+    });
+
+    document.getElementById("page2").style.display = "none";
+    document.getElementById("page3").style.display = "block";
+
+    let progress = 0;
+    const progressBar = document.getElementById("progressBar");
+    const interval = setInterval(() => {
+        if (progress >= 100) { clearInterval(interval); progressBar.textContent = "100%"; return; }
+        progress++;
+        progressBar.style.width = progress + "%";
+        progressBar.textContent = progress + "%";
+    }, 40);
+});
+
+// Accueil
+document.getElementById("homeBtn").addEventListener("click", function() {
+    document.getElementById("page2").style.display = "none";
+    document.getElementById("page3").style.display = "none";
+    document.getElementById("page1").style.display = "block";
+});
+</script>
+
+</body>
+</html>
